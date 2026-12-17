@@ -17,7 +17,7 @@ A estrutura original em MySQL permanece preservada.
 | RLS | Habilitado nas 8 tabelas |
 | Role da aplicação | `meu_site_app` |
 | Método de conexão | Session pooler |
-| SSL Mode validado | `verify-full` |
+| SSL Mode validado (psql) | `verify-full` |
 | Branch | `migration/postgresql-supabase` |
 
 ## 2. Organização dos arquivos
@@ -132,7 +132,16 @@ Foram mantidos os identificadores, relacionamentos, descrições, valores nulos 
 
 As sete sequências foram ajustadas utilizando `ALTER COLUMN RESTART WITH` e validadas sem consumir novos identificadores.
 
-Posteriormente, o teste de segurança CT02 consumiu o identificador 5 da tabela `projetos`, avançando sua sequência. Esse comportamento é esperado no PostgreSQL, mesmo quando a inserção é desfeita por ROLLBACK.
+Posteriormente, os testes de segurança, os testes automatizados
+dos models e os testes HTTP de cadastro de projetos consumiram
+novos identificadores.
+
+Esse comportamento é esperado no PostgreSQL, inclusive quando
+uma inserção é desfeita por ROLLBACK ou quando um registro
+temporário é excluído.
+
+Os registros temporários utilizados nos testes foram removidos,
+preservando os dois projetos originais.
 
 Os valores apresentados na tabela representam o estado imediatamente após a migração, não necessariamente o estado atual das sequências.
 
@@ -143,7 +152,7 @@ Os valores apresentados na tabela representam o estado imediatamente após a mig
 | Tabelas criadas | 8/8 |
 | Tabelas com RLS habilitado | 8/8 |
 | Funções PL/pgSQL | 1 |
-| Triggers criados e testados | 3/3 |
+| Triggers criados | 3/3 |
 | Testes de integridade aprovados | 16/16 |
 | Registros previstos importados | 29/29 |
 | Tabelas conferidas quantitativamente | 8/8 |
@@ -209,7 +218,15 @@ A conexão autenticada foi validada utilizando a role `meu_site_app`, por meio d
 
 A credencial foi configurada separadamente e o certificado CA permanece armazenado fora do repositório.
 
-O arquivo `.env` está excluído do versionamento. A configuração das credenciais PostgreSQL no back-end será realizada durante sua adaptação.
+As credenciais PostgreSQL foram configuradas no back-end
+por meio de variáveis de ambiente.
+
+O arquivo `.env` está excluído do versionamento e o arquivo
+`.env.example` disponibiliza um modelo de configuração sem
+credenciais reais.
+
+O arquivo `backend/.gitignore` também ignora arquivos de certificados,
+chaves privadas e configurações adicionais de ambiente.
 
 A obrigatoriedade de SSL no servidor permanece desativada, embora a conexão testada tenha utilizado `verify-full`.
 
@@ -217,9 +234,142 @@ O RLS não substitui os mecanismos de autenticação e autorização dos usuári
 
 Para consultar a matriz completa de permissões, os testes de segurança e as limitações identificadas, acesse a [documentação de segurança](security/README.md).
 
-## 8. Status e próximas etapas
+## 8. Integração com o back-end
+
+A integração do back-end com PostgreSQL foi concluída
+em 17/12/2026.
+
+A aplicação utiliza Node.js, Express e o driver `pg`,
+conectando-se ao banco PostgreSQL hospedado no Supabase.
+
+### 8.1 Alterações implementadas
+
+- Configuração do pool de conexões PostgreSQL.
+- Utilização da role exclusiva `meu_site_app`.
+- Configuração da conexão TLS com validação do certificado CA.
+- Migração dos quatro models existentes.
+- Adaptação dos quatro controllers.
+- Utilização de consultas SQL parametrizadas.
+- Adequação dos retornos das consultas ao driver `pg`.
+- Utilização de RETURNING para recuperar identificadores.
+- Utilização de rowCount nas operações de escrita.
+- Tratamento do código de erro PostgreSQL 23505.
+- Adequação dos campos booleanos.
+- Validação dos identificadores conforme o tipo INTEGER.
+- Remoção do driver mysql2.
+- Remoção da configuração antiga de conexão MySQL.
+- Remoção das variáveis de ambiente antigas.
+- Preservação dos endpoints existentes.
+
+### 8.2 Validação da conexão
+
+| Indicador | Resultado |
+|---|---|
+| Autenticação da role de aplicação | Aprovada |
+| Pool de conexões | Validado |
+| TLS entre back-end e pooler | Ativo |
+| Certificado CA | Validado |
+| Protocolo negociado | TLSv1.3 |
+| Identidade da sessão | Confirmada |
+| Conexão através da API REST | Aprovada |
+
+A validação realizada confirma a conexão TLS entre o
+back-end e o pooler do Supabase.
+
+A criptografia do trecho entre o pooler e o banco não
+foi validada separadamente.
+
+A obrigatoriedade de SSL no servidor permanece como
+uma pendência de revisão.
+
+### 8.3 Models migrados
+
+| Model | Operações | Status |
+|---|---|---|
+| modulo.model.js | SELECT | Validado |
+| disciplina.model.js | SELECT | Validado |
+| aula.model.js | SELECT | Validado com tabela vazia |
+| projeto.model.js | SELECT, INSERT, UPDATE, DELETE | Validado |
+
+As permissões da role de aplicação foram preservadas,
+sem ampliação dos privilégios durante a integração.
+
+### 8.4 Resultados dos testes
+
+| Categoria | Executados | Aprovados |
+|---|---:|---:|
+| Testes automatizados dos models | 23 | 23 |
+| Testes de integração HTTP | 46 | 46 |
+| Testes direcionados de regressão | 6 | 6 |
+| **Total** | **75** | **75** |
+
+Os testes contemplaram:
+
+- Disponibilidade da API.
+- Conexão com PostgreSQL.
+- Consultas de módulos e disciplinas.
+- Relacionamentos entre módulos e disciplinas.
+- Consultas de aulas sem registros cadastrados.
+- Validação de identificadores.
+- CRUD de projetos.
+- Bloqueio de slugs duplicados.
+- Validação dos campos obrigatórios.
+- Validação de valores booleanos.
+- Atualização automática do campo atualizado_em.
+- Exclusão dos registros temporários.
+- Preservação dos projetos originais.
+
+Os testes de regressão foram executados após a remoção
+do MySQL e a atualização das dependências do back-end.
+
+Os 75 testes representam os cenários planejados para
+esta etapa e não uma cobertura integral da aplicação.
+
+### 8.5 Auditoria das dependências
+
+Durante a migração, foi realizada uma auditoria das
+dependências do back-end utilizando npm audit.
+
+| Indicador | Antes | Depois |
+|---|---:|---:|
+| Vulnerabilidades altas | 1 | 0 |
+| Vulnerabilidades moderadas | 4 | 2 |
+| Total | 5 | 2 |
+
+A auditoria das dependências de produção, realizada com
+npm audit --omit=dev, não reportou vulnerabilidades
+em 17/12/2026.
+
+As duas ocorrências moderadas restantes estão relacionadas
+às dependências de desenvolvimento.
+
+Não foram realizadas atualizações forçadas.
+
+### 8.6 Limitações atuais
+
+- A tabela aulas permanece sem registros.
+- Os testes positivos com conteúdos acadêmicos dependem
+  da execução do processo ETL.
+- A serialização das datas das aulas deverá ser revisada.
+- As validações de entrada deverão ser ampliadas.
+- A autenticação e autorização dos usuários finais
+  ainda não foram implementadas.
+- A API permanece restrita ao endereço 127.0.0.1.
+- A integração com o front-end permanece pendente.
+
+### 8.7 Documentação complementar
+
+A configuração do ambiente, os endpoints, a arquitetura
+da API e os procedimentos de teste estão documentados em:
+
+[Documentação do back-end](../../backend/README.md)
+
+
+## 9. Status e próximas etapas
 
 ### Concluído
+
+#### Estrutura e migração dos dados
 
 - [x] Backup do MySQL.
 - [x] Conversão da estrutura para PostgreSQL.
@@ -231,6 +381,9 @@ Para consultar a matriz completa de permissões, os testes de segurança e as li
 - [x] Organização dos scripts de migração.
 - [x] Execução do script consolidado de validação.
 - [x] Versionamento da migração no GitHub.
+
+#### Segurança do banco de dados
+
 - [x] Configuração da role exclusiva da aplicação.
 - [x] Configuração dos privilégios mínimos e políticas de acesso.
 - [x] Testes de segurança — 9/9.
@@ -241,19 +394,46 @@ Para consultar a matriz completa de permissões, os testes de segurança e as li
 - [x] Organização dos scripts de segurança.
 - [x] Execução do script consolidado de auditoria.
 - [x] Documentação técnica da migração e da segurança.
+- [x] Versionamento das configurações de segurança no GitHub.
+
+#### Integração com o back-end
+
+- [x] Migração do driver mysql2 para pg.
+- [x] Configuração do pool PostgreSQL.
+- [x] Validação da conexão TLS entre back-end e pooler.
+- [x] Migração dos quatro models.
+- [x] Adaptação dos quatro controllers.
+- [x] Validação dos endpoints.
+- [x] Testes automatizados dos models — 23/23.
+- [x] Testes de integração HTTP — 46/46.
+- [x] Remoção das dependências do MySQL.
+- [x] Auditoria das dependências.
+- [x] Testes direcionados de regressão — 6/6.
+- [x] Configuração do .env.example.
+- [x] Revisão do .gitignore.
+- [x] Documentação técnica do back-end.
 
 ### Pendente
 
-- [X] Versionar as configurações de segurança no GitHub.
+- [ ] Versionar a migração do back-end no GitHub.
 - [ ] Testar a reprodução integral dos scripts em ambiente isolado.
 - [ ] Revisar diferenças de collation e comparação de textos.
 - [ ] Avaliar a obrigatoriedade de SSL no servidor.
-- [ ] Migrar o back-end de mysql2 para pg.
-- [ ] Configurar a conexão PostgreSQL no back-end.
-- [ ] Adaptar os models e validar os endpoints.
-- [ ] Implementar autenticação e autorização.
 - [ ] Migrar aulas e materiais por meio de ETL.
+- [ ] Validar consultas com conteúdos acadêmicos reais.
+- [ ] Revisar a serialização das datas das aulas.
+- [ ] Atualizar os testes após o ETL.
+- [ ] Ampliar as validações de entrada da API.
+- [ ] Implementar autenticação e autorização.
+- [ ] Acompanhar vulnerabilidades de desenvolvimento.
 - [ ] Integrar o front-end com a API.
+- [ ] Preparar o ambiente de publicação.
+
+## 10. Documentação relacionada
+
+- [README principal](../../README.md)
+- [Documentação do back-end](../../backend/README.md)
+- [Documentação de segurança](security/README.md)
 
 ---
 
@@ -261,4 +441,4 @@ Para consultar a matriz completa de permissões, os testes de segurança e as li
 
 **Última atualização:** 17/12/2026
 
-**Status:** Em desenvolvimento — migração dos dados e configuração inicial de segurança concluídas. Integração do back-end pendente.
+**Status:** Em desenvolvimento — migração dos dados, configuração inicial de segurança e integração do back-end concluídas. Versionamento do back-end, ETL e integração do front-end pendentes.

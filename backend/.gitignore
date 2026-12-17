@@ -1,2 +1,17 @@
+# Dependências
 node_modules/
+
+# Variáveis de ambiente
 .env
+.env.*
+!.env.example
+
+# Certificados e chaves
+*.crt
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Arquivos de log
+*.log

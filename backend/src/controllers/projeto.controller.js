@@ -1,4 +1,4 @@
-import { 
+import {
     listarProjetos,
     buscarProjetoPorId,
     criarProjeto,
@@ -6,11 +6,29 @@ import {
     excluirProjeto
 } from "../models/projeto.model.js";
 
+// Valida o ID considerando o limite do tipo INTEGER
+// utilizado no PostgreSQL.
+function validarId(id) {
+    return (
+        Number.isInteger(id) &&
+        id > 0 &&
+        id <= 2147483647
+    );
+}
+
+// Verifica se o campo contém um texto não vazio.
+function validarTexto(valor) {
+    return typeof valor === "string" &&
+        valor.trim().length > 0;
+}
+
+// Lista todos os projetos.
 export async function getProjetos(req, res) {
     try {
         const projetos = await listarProjetos();
 
         res.status(200).json(projetos);
+
     } catch (erro) {
         console.error("Erro ao buscar projetos:", erro);
 
@@ -20,9 +38,16 @@ export async function getProjetos(req, res) {
     }
 }
 
+// Busca um projeto pelo ID.
 export async function getProjetoPorId(req, res) {
     try {
-        const { id } = req.params;
+        const id = Number(req.params.id);
+
+        if (!validarId(id)) {
+            return res.status(400).json({
+                mensagem: "ID do projeto inválido."
+            });
+        }
 
         const projeto = await buscarProjetoPorId(id);
 
@@ -43,6 +68,7 @@ export async function getProjetoPorId(req, res) {
     }
 }
 
+// Cadastra um novo projeto.
 export async function postProjeto(req, res) {
     try {
         const {
@@ -52,13 +78,25 @@ export async function postProjeto(req, res) {
             descricao_completa = null,
             url_repositorio = null,
             url_site = null,
-            destaque = 0,
+            destaque = false,
             status = "Em desenvolvimento"
-        } = req.body;
+        } = req.body ?? {};
 
-        if (!nome || !slug || !descricao_curta) {
+        // Valida os campos obrigatórios.
+        if (
+            !validarTexto(nome) ||
+            !validarTexto(slug) ||
+            !validarTexto(descricao_curta)
+        ) {
             return res.status(400).json({
                 mensagem: "Nome, slug e descrição curta são obrigatórios."
+            });
+        }
+
+        // Valida o campo booleano.
+        if (typeof destaque !== "boolean") {
+            return res.status(400).json({
+                mensagem: "O campo destaque deve ser true ou false."
             });
         }
 
@@ -80,7 +118,8 @@ export async function postProjeto(req, res) {
     } catch (erro) {
         console.error("Erro ao criar projeto:", erro);
 
-        if (erro.code === "ER_DUP_ENTRY") {
+        // PostgreSQL: violação de restrição UNIQUE.
+        if (erro.code === "23505") {
             return res.status(409).json({
                 mensagem: "Já existe um projeto com esse slug."
             });
@@ -92,9 +131,16 @@ export async function postProjeto(req, res) {
     }
 }
 
+// Atualiza um projeto existente.
 export async function putProjeto(req, res) {
     try {
-        const { id } = req.params;
+        const id = Number(req.params.id);
+
+        if (!validarId(id)) {
+            return res.status(400).json({
+                mensagem: "ID do projeto inválido."
+            });
+        }
 
         const {
             nome,
@@ -103,13 +149,25 @@ export async function putProjeto(req, res) {
             descricao_completa = null,
             url_repositorio = null,
             url_site = null,
-            destaque = 0,
+            destaque = false,
             status = "Em desenvolvimento"
-        } = req.body;
+        } = req.body ?? {};
 
-        if (!nome || !slug || !descricao_curta) {
+        // Valida os campos obrigatórios.
+        if (
+            !validarTexto(nome) ||
+            !validarTexto(slug) ||
+            !validarTexto(descricao_curta)
+        ) {
             return res.status(400).json({
                 mensagem: "Nome, slug e descrição curta são obrigatórios."
+            });
+        }
+
+        // Valida o campo booleano.
+        if (typeof destaque !== "boolean") {
+            return res.status(400).json({
+                mensagem: "O campo destaque deve ser true ou false."
             });
         }
 
@@ -139,7 +197,8 @@ export async function putProjeto(req, res) {
     } catch (erro) {
         console.error("Erro ao atualizar projeto:", erro);
 
-        if (erro.code === "ER_DUP_ENTRY") {
+        // PostgreSQL: violação de restrição UNIQUE.
+        if (erro.code === "23505") {
             return res.status(409).json({
                 mensagem: "Já existe um projeto com esse slug."
             });
@@ -151,9 +210,16 @@ export async function putProjeto(req, res) {
     }
 }
 
+// Exclui um projeto existente.
 export async function deleteProjeto(req, res) {
     try {
-        const { id } = req.params;
+        const id = Number(req.params.id);
+
+        if (!validarId(id)) {
+            return res.status(400).json({
+                mensagem: "ID do projeto inválido."
+            });
+        }
 
         const linhasAfetadas = await excluirProjeto(id);
 

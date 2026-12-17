@@ -4,14 +4,14 @@
 
 Portfólio acadêmico e pessoal desenvolvido para documentar minha evolução na área de **Desenvolvimento de Sistemas**, reunindo estudos, projetos acadêmicos, aplicações práticas e experiências com desenvolvimento de software.
 
-O projeto começou como um diário de estudos, criado para registrar aulas e exercícios do curso técnico. Com o tempo, evoluiu para um portfólio web e, atualmente, está passando por uma nova etapa: **a construção de uma aplicação Full Stack, com Node.js, Express e persistência relacional**. A versão atual utiliza MySQL; a próxima etapa prevê a migração para PostgreSQL no Supabase e a implantação do Back-end na Vercel.
+O projeto começou como um diário de estudos, criado para registrar aulas e exercícios do curso técnico. Com o tempo, evoluiu para um portfólio web e, atualmente, está passando por uma nova etapa: **a construção de uma aplicação Full Stack, com Node.js, Express e persistência relacional**. A camada de persistência foi migrada do MySQL para PostgreSQL no Supabase, com integração do Back-end validada localmente.
 
 O objetivo é aplicar, em um projeto real e contínuo, os conhecimentos adquiridos durante minha formação.
 
 **🌐 Acesse o portfólio:**  
 https://luanlhp777.github.io/meu-site-estudos/
 
-> **Nota:** O site publicado no GitHub Pages utiliza a versão atual do Front-end. O Back-end e o banco de dados estão em desenvolvimento e testes locais, ainda sem integração com a versão pública. A migração para Supabase e a implantação na Vercel estão planejadas, mas não foram realizadas.
+> **Nota:** O site publicado no GitHub Pages utiliza a versão atual do Front-end. O Back-end é executado localmente e utiliza PostgreSQL hospedado no Supabase. O Front-end público permanece estático, sem integração com a API. A implantação na Vercel ainda está planejada.
 
 ---
 
@@ -21,7 +21,7 @@ https://luanlhp777.github.io/meu-site-estudos/
 - Registrar disciplinas, aulas, exercícios e projetos realizados durante a formação.
 - Aplicar conceitos de Front-end, Back-end e Banco de Dados.
 - Desenvolver uma API REST utilizando Node.js e Express.
-- Implementar persistência de dados com MySQL.
+- Implementar persistência relacional com PostgreSQL.
 - Praticar arquitetura em camadas e organização de código.
 - Trabalhar com relacionamentos, consultas SQL e validação de dados.
 - Utilizar Git e GitHub para versionamento e documentação.
@@ -52,8 +52,11 @@ https://luanlhp777.github.io/meu-site-estudos/
 
 ### Banco de Dados
 
-- MySQL
-- MySQL2 com suporte a Promises
+- PostgreSQL
+- Supabase
+- `pg` (node-postgres)
+- Pool de conexões e TLS com validação de certificado
+- Row Level Security (RLS) e privilégios mínimos
 - Modelagem relacional
 - Chaves primárias e estrangeiras
 - Relacionamentos 1:N e N:N
@@ -66,14 +69,13 @@ https://luanlhp777.github.io/meu-site-estudos/
 - Git e GitHub
 - Visual Studio Code
 - Thunder Client
-- MySQL Workbench
+- MySQL Workbench (etapa histórica)
+- PostgreSQL CLI (psql)
+- Supabase SQL Editor
 - GitHub Pages
 
 ### Tecnologias planejadas
 
-- PostgreSQL — substituição do MySQL na camada de persistência.
-- Supabase — hospedagem do banco PostgreSQL.
-- `pg` (node-postgres) — driver proposto para conexão do Express ao PostgreSQL.
 - Vercel — implantação da API Express.
 - React — possível evolução futura do Front-end.
 
@@ -130,7 +132,7 @@ A versão atual do portfólio oferece:
 
 ---
 
-## 🗄️ Banco de Dados — MySQL (versão atual)
+## 🗄️ Banco de Dados — PostgreSQL (Supabase)
 
 O banco de dados foi desenvolvido para permitir que as informações do portfólio sejam armazenadas de forma estruturada, reduzindo gradualmente a dependência de dados cadastrados diretamente nos arquivos JavaScript.
 
@@ -159,21 +161,29 @@ O modelo relacional possui oito tabelas:
 
 O relacionamento entre projetos e tecnologias utiliza uma tabela intermediária, representando uma relação **muitos para muitos (N:N)**.
 
+### Migração e segurança
+
+A estrutura relacional foi migrada para PostgreSQL, preservando as oito tabelas e seus relacionamentos. Foram importados 29 registros previstos; dois registros de teste (aula e material) foram excluídos do escopo da importação. As tabelas `aulas` e `materiais` permanecem vazias até o ETL dos conteúdos acadêmicos.
+
+- 16 testes de integridade aprovados.
+- 9 testes de segurança aprovados.
+- RLS habilitado nas oito tabelas.
+- Role de aplicação com privilégios mínimos: leitura de módulos, disciplinas e aulas; CRUD de projetos.
+- TLS com validação do certificado entre o cliente e o pooler do Supabase.
+
+A criptografia entre pooler e banco não foi validada separadamente. A imposição de SSL no servidor permanece em revisão. As políticas atuais não substituem a autenticação dos usuários da API.
+
 ### Scripts SQL
 
-Os arquivos estão organizados na pasta `database/`:
+Os scripts PostgreSQL estão em `database/postgresql/`, com diretórios de migração e segurança. Os arquivos históricos MySQL (`schema.sql`, `seed.sql` e `queries.sql`) permanecem em `database/`. A primeira versão do banco foi registrada com a tag **`v1.0.0-db`**.
 
-- `schema.sql` — criação das tabelas, chaves e relacionamentos.
-- `seed.sql` — inserção de dados iniciais.
-- `queries.sql` — consultas SQL utilizadas para estudos e testes.
-
-A primeira versão do banco foi registrada no Git com a tag **`v1.0.0-db`**.
+Consulte a [documentação PostgreSQL](database/postgresql/README.md) e a [documentação de segurança](database/postgresql/security/README.md).
 
 ---
 
 ## 🔧 Back-end — API REST
 
-O Back-end está sendo desenvolvido utilizando **Node.js, Express e MySQL2**, com uma estrutura que separa as responsabilidades de acesso aos dados, processamento das requisições e definição das rotas.
+O Back-end está sendo desenvolvido utilizando **Node.js, Express e pg**, com uma estrutura que separa as responsabilidades de acesso aos dados, processamento das requisições e definição das rotas.
 
 ### Arquitetura
 
@@ -187,11 +197,11 @@ O projeto utiliza uma organização inspirada no padrão MVC, separando as respo
 
 Fluxo de uma requisição:
 
-`Cliente HTTP → Route → Controller → Model → MySQL`
+`Cliente HTTP → Route → Controller → Model → Pool PostgreSQL → Supabase`
 
 ### Endpoints Implementados
 
-A API possui **13 endpoints de negócio**: cinco de projetos, três de módulos, dois de disciplinas e três de aulas.
+A API possui **13 endpoints de negócio**, além de `GET /` e `GET /teste-banco` para disponibilidade e conexão.
 
 #### Projetos — CRUD completo
 
@@ -228,32 +238,22 @@ A API possui **13 endpoints de negócio**: cinco de projetos, três de módulos,
 
 As consultas utilizam `INNER JOIN` para relacionar aulas, disciplinas e módulos, retornando informações das três tabelas em uma única consulta.
 
-### Testes da API de Aulas — 17/12/2026
+### Validação da migração — 17/12/2026
 
-Os endpoints de consulta de aulas foram validados manualmente utilizando o Thunder Client.
-
-| Endpoint | Testes realizados | Aprovados |
+| Categoria | Executados | Aprovados |
 |---|---:|---:|
-| `GET /api/aulas` | 1 | 1 |
-| `GET /api/disciplinas/:id/aulas` | 6 | 6 |
-| `GET /api/aulas/:id` | 5 | 5 |
-| **Total** | **12** | **12** |
+| Integridade do banco | 16 | 16 |
+| Segurança do banco | 9 | 9 |
+| Models PostgreSQL | 23 | 23 |
+| Integração HTTP | 46 | 46 |
+| Regressão direcionada | 6 | 6 |
+| **Total** | **100** | **100** |
 
-Cenários validados:
+Os 75 testes do Back-end incluem consultas, CRUD de projetos, validações de entrada, conflitos de unicidade e regressão após a remoção do MySQL. Os testes de aulas consideram a tabela vazia; cenários positivos e serialização de datas serão revisados após o ETL. Os testes de regressão foram direcionados, não uma repetição integral da bateria anterior.
 
-- Listagem geral de aulas.
-- Consulta de aulas por disciplina.
-- Disciplina existente sem aulas cadastradas.
-- Consulta individual de aula.
-- Recursos inexistentes.
-- Identificadores alfabéticos.
-- Identificadores iguais a zero.
-- Identificadores negativos.
+A auditoria npm de 17/12/2026 passou de cinco para duas ocorrências moderadas em desenvolvimento. `npm audit --omit=dev` reportou zero vulnerabilidades conhecidas em produção naquela data. Não foram aplicadas atualizações forçadas.
 
-**Resultado:** 12 testes manuais aprovados, sem falhas nos cenários executados.
-
-O tratamento de falhas internas (HTTP 500) está implementado, mas ainda não foi testado.
-
+Detalhes: [README do Back-end](backend/README.md).
 
 ### Validação e Tratamento de Erros
 
@@ -270,150 +270,78 @@ Também foram implementadas consultas SQL parametrizadas, reduzindo os riscos as
 
 Os endpoints são testados localmente utilizando o **Thunder Client**.
 
-> **Segurança:** A autenticação e a autorização ainda não foram implementadas. Os endpoints de escrita devem permanecer restritos ao ambiente de desenvolvimento até que os controles de acesso estejam prontos.
+> **Segurança:** A autenticação e a autorização ainda não foram implementadas. A API permanece vinculada ao endereço local `127.0.0.1`. Os endpoints de escrita não devem ser publicados até que os controles de acesso estejam prontos. O tratamento HTTP 500 está implementado, mas sua validação específica permanece pendente.
 
 ---
 
 ## 📂 Estrutura do Projeto
 
-Visão simplificada da organização atual:
-
 ```text
 meu-site-estudos/
-│
 ├── backend/
+│   ├── scripts/
 │   ├── src/
-│   │   ├── config/
-│   │   │   └── db.js
-│   │   │
+│   │   ├── config/postgres.js
 │   │   ├── controllers/
-│   │   │   ├── projeto.controller.js
-│   │   │   ├── modulo.controller.js
-│   │   │   ├── disciplina.controller.js
-│   │   │   └── aula.controller.js
-│   │   │
 │   │   ├── models/
-│   │   │   ├── projeto.model.js
-│   │   │   ├── modulo.model.js
-│   │   │   ├── disciplina.model.js
-│   │   │   └── aula.model.js
-│   │   │
 │   │   ├── routes/
-│   │   │   ├── projeto.routes.js
-│   │   │   ├── modulo.routes.js
-│   │   │   ├── disciplina.routes.js
-│   │   │   └── aula.routes.js
-│   │   │
 │   │   └── app.js
-│   │
+│   ├── .env.example
 │   ├── .gitignore
 │   ├── package.json
-│   └── package-lock.json
-│
+│   ├── package-lock.json
+│   └── README.md
 ├── database/
 │   ├── schema.sql
 │   ├── seed.sql
-│   └── queries.sql
-│
+│   ├── queries.sql
+│   └── postgresql/
+│       ├── schema.sql
+│       ├── migration/
+│       ├── security/
+│       └── README.md
 ├── css/
-│   ├── base.css
-│   ├── layout.css
-│   ├── components.css
-│   ├── pages.css
-│   └── responsive.css
-│
 ├── js/
-│   ├── aulas/
-│   ├── layout.js
-│   ├── frase-home.js
-│   └── render-aulas.js
-│
+│   └── aulas/
 └── README.md
 ```
 
-*Estrutura resumida: outros arquivos e diretórios do Front-end foram omitidos.*
+*Estrutura resumida; outros arquivos do Front-end foram omitidos.*
 
 ---
 
 ## ▶️ Executando o Back-end Localmente
 
-### Pré-requisitos
-
-- Node.js e npm instalados.
-- MySQL instalado e em execução.
-- Banco de dados criado a partir dos scripts SQL.
-- Dependências do Back-end instaladas.
-
-### 1. Clonar o repositório
+Pré-requisitos: Node.js, npm, banco PostgreSQL preparado no Supabase, role de aplicação configurada e certificado CA.
 
 ```bash
 git clone https://github.com/Luanlhp777/meu-site-estudos.git
 cd meu-site-estudos
-```
-
-### 2. Preparar o banco de dados
-
-Execute `schema.sql` e depois `seed.sql` da pasta `database/`, utilizando o MySQL Workbench ou outro cliente compatível. O arquivo `queries.sql` é destinado a consultas de estudo e testes; revise os comandos antes de executá-los.
-
-O arquivo `schema.sql` contém a estrutura do banco, enquanto `seed.sql` contém os registros iniciais.
-
-### 3. Instalar as dependências
-
-```bash
+git switch migration/postgresql-supabase
 cd backend
-npm install
+npm ci
+cp .env.example .env
 ```
 
-### 4. Configurar as variáveis de ambiente
-
-Crie um arquivo `.env` dentro da pasta `backend/` e configure as credenciais do seu ambiente MySQL:
-
-```env
-DB_HOST=localhost
-DB_USER=seu_usuario
-DB_PASSWORD=sua_senha
-DB_NAME=nome_do_banco
-DB_PORT=3306
-PORT=3000
-```
-
-As configurações devem corresponder ao banco criado no ambiente local.
-
-**Importante:** o arquivo `.env` contém informações sensíveis e não deve ser enviado ao GitHub.
-
-### 5. Iniciar o servidor
+A branch de migração deve estar disponível remotamente com as alterações do Back-end versionadas. Configure o `.env` com as credenciais do seu ambiente e o caminho do certificado CA, mantendo ambos fora do versionamento. Consulte a [documentação do banco](database/postgresql/README.md) antes de executar scripts de preparação; não reaplique scripts de importação em bancos já preenchidos.
 
 ```bash
 npm run dev
 ```
 
-Para executar sem o Nodemon:
+Endereço padrão: `http://127.0.0.1:3000`.
 
-```bash
-npm start
-```
-
-Por padrão, o servidor estará disponível em:
-
-`http://localhost:3000`
-
-### 6. Testar a API
-
-Exemplos de endpoints para testar no navegador ou Thunder Client:
+Exemplos de consultas no navegador ou Thunder Client:
 
 ```text
-GET http://localhost:3000/api/projetos
-GET http://localhost:3000/api/modulos
-GET http://localhost:3000/api/modulos/1
-GET http://localhost:3000/api/disciplinas
-GET http://localhost:3000/api/disciplinas/3
-GET http://localhost:3000/api/modulos/1/disciplinas
-GET http://localhost:3000/api/aulas
-GET http://localhost:3000/api/aulas/1
-GET http://localhost:3000/api/disciplinas/5/aulas
+GET http://127.0.0.1:3000/teste-banco
+GET http://127.0.0.1:3000/api/modulos
+GET http://127.0.0.1:3000/api/disciplinas
+GET http://127.0.0.1:3000/api/aulas
+GET http://127.0.0.1:3000/api/projetos
 ```
 
-Os endpoints de consulta retornam respostas em formato JSON. Os IDs dos exemplos dependem dos registros existentes no banco.
+Para configuração detalhada, endpoints e scripts de teste, consulte o [README do Back-end](backend/README.md).
 
 ---
 
@@ -473,73 +401,74 @@ Implementação da navegação, organização dos estudos, páginas de disciplin
 - Validação de parâmetros e tratamento de erros HTTP.
 - Testes dos endpoints com Thunder Client.
 
-**Status:** consultas iniciais e CRUD de projetos implementados e testados localmente; demais recursos em desenvolvimento.
+**Status histórico:** consultas iniciais e CRUD de projetos implementados e testados com MySQL, antes da migração.
 
-### Fase 5 — Migração e implantação em nuvem (planejada)
+### Fase 5 — Migração para PostgreSQL e integração do Back-end
 
-A arquitetura escolhida mantém o Express como camada de negócio e utiliza o Supabase para hospedar o banco PostgreSQL e a Vercel para hospedar a API.
+- Backup do MySQL e preservação dos scripts históricos.
+- Conversão da estrutura e importação dos 29 registros previstos.
+- Configuração de segurança, RLS e privilégios mínimos.
+- Adaptação dos quatro Models e Controllers para PostgreSQL.
+- Remoção do driver mysql2 e das variáveis antigas.
+- Validação da API e auditoria das dependências.
 
 **Arquitetura atual:**
 
 ```text
 GitHub Pages → Front-end estático
 
-Thunder Client → Express local → MySQL
+Thunder Client → Express local → Pooler Supabase → PostgreSQL
 ```
 
-**Arquitetura planejada:**
+### Fase 6 — ETL, integração e publicação (planejada)
 
 ```text
 Front-end web
      │ HTTPS / JSON
      ▼
-API REST — Node.js + Express (Vercel)
+API REST — Node.js + Express (Vercel, implantação planejada)
      │ Conexão PostgreSQL protegida
      ▼
 PostgreSQL (Supabase)
 ```
 
-A migração será incremental, preservando a versão MySQL e os contratos dos endpoints sempre que possível. A camada Model e a configuração de conexão deverão ser adaptadas ao novo driver, aos parâmetros SQL e às diferenças de tipos, restrições e geração de identificadores. Controllers e Routes serão reaproveitados quando compatíveis.
-
-A implantação deverá considerar gerenciamento de segredos, TLS, pooling de conexões adequado ao ambiente serverless, CORS, autenticação e autorização. As credenciais do banco permanecerão exclusivamente no servidor. Nenhum endpoint de escrita será exposto publicamente sem proteção.
+A publicação deverá considerar gerenciamento de segredos, TLS, pooling adequado ao ambiente serverless, CORS, autenticação e autorização. Nenhuma rota de escrita será publicada sem proteção.
 
 ---
 
 ## 🚀 Próximos Passos
 
-As próximas evoluções planejadas incluem:
+### Concluído
 
-- [x] Estruturar o banco de dados MySQL.
-- [x] Criar o Back-end com Node.js e Express.
-- [x] Implementar o CRUD de projetos.
-- [x] Implementar consultas de módulos.
-- [x] Implementar consultas de disciplinas.
-- [x] Relacionar módulos e disciplinas por meio de JOIN.
-- [x] Implementar validações iniciais e tratamento de erros.
-- [x] Desenvolver os endpoints de aulas.
-- [x] Implementar consultas de aulas por disciplina.
-- [x] Implementar consulta individual de aula.
-- [x] Validar os 12 cenários manuais planejados da API de Aulas.
-- [ ] Versionar a implementação e documentação da API de Aulas.
-- [ ] Realizar backup do MySQL e verificar sua recuperação.
-- [ ] Criar branch exclusiva para migração.
-- [ ] Adaptar os scripts SQL para PostgreSQL.
-- [ ] Configurar o banco no Supabase e migrar os dados.
-- [ ] Adaptar a conexão e os Models ao PostgreSQL.
-- [ ] Validar integridade dos dados e executar testes de regressão dos 13 endpoints.
-- [ ] Testar o tratamento de falhas internas (HTTP 500).
-- [ ] Desenvolver os endpoints de materiais.
-- [ ] Implementar consultas de projetos com suas tecnologias.
-- [ ] Ampliar os recursos de gerenciamento de conteúdo.
+- [x] Portfólio estático e organização dos conteúdos.
+- [x] Modelagem relacional e implementação inicial em MySQL.
+- [x] API REST com consultas acadêmicas e CRUD de projetos.
+- [x] Backup do MySQL e criação da branch de migração.
+- [x] Migração da estrutura e dos 29 registros previstos para PostgreSQL.
+- [x] Configuração de segurança e validação TLS entre cliente e pooler.
+- [x] Migração dos Models e Controllers.
+- [x] Remoção do mysql2 e auditoria das dependências.
+- [x] Aprovação dos 100 casos de teste da migração.
+- [x] Documentação técnica do banco e Back-end.
+
+### Pendente
+
+- [ ] Versionar a migração do Back-end na branch dedicada.
+- [ ] Validar a recuperação do backup e a reprodução integral dos scripts em ambiente isolado.
+- [ ] Revisar a imposição de SSL e diferenças de collation.
+- [ ] Importar aulas e materiais por ETL, preservando os conteúdos existentes.
+- [ ] Validar consultas positivas de aulas e serialização de datas; atualizar os testes.
+- [ ] Ampliar validações de entrada e testar falhas internas HTTP 500.
+- [ ] Acompanhar vulnerabilidades das dependências de desenvolvimento.
+- [ ] Desenvolver endpoints de materiais e consultas de projetos com tecnologias.
+- [ ] Ampliar recursos de gerenciamento de conteúdo.
 - [ ] Implementar autenticação e autorização.
-- [ ] Integrar o Front-end com a API REST.
-- [ ] Substituir gradualmente os dados estáticos por consultas ao banco.
+- [ ] Integrar o Front-end à API e substituir gradualmente os dados estáticos.
 - [ ] Avaliar a evolução do Front-end para React.
 - [ ] Melhorar acessibilidade, performance e SEO.
-- [ ] Preparar e realizar a implantação segura da API Express na Vercel.
-- [ ] Validar a integração entre Front-end, API publicada e Supabase.
+- [ ] Preparar a implantação segura da API na Vercel e validar a integração publicada.
 
-O objetivo é transformar gradualmente o portfólio em uma plataforma dinâmica, mantendo sua finalidade principal: **documentar e demonstrar minha evolução em desenvolvimento de software**.
+O objetivo é transformar gradualmente o portfólio em uma plataforma dinâmica, mantendo sua finalidade acadêmica e profissional.
 
 ---
 
@@ -547,12 +476,19 @@ O objetivo é transformar gradualmente o portfólio em uma plataforma dinâmica,
 
 ### Dezembro/2026 — 17/12/2026
 
+- Migração do banco e Back-end para PostgreSQL no Supabase.
+- Importação de 29 registros e configuração de segurança.
+- Aprovação de 100 casos de teste da migração.
+- Remoção do mysql2, auditoria e documentação técnica.
+
+Na etapa anterior, ainda com MySQL:
+
 - Implementação dos três endpoints de consulta de aulas.
 - Relacionamento entre aulas, disciplinas e módulos por meio de `INNER JOIN`.
 - Validação de identificadores inteiros positivos e seguros nos novos Controllers.
 - Distinção entre disciplina inexistente (404) e disciplina sem aulas (200 com array vazio).
 - Aprovação dos 12 testes manuais planejados no Thunder Client.
-- Definição da arquitetura futura com Express, PostgreSQL, Supabase e Vercel.
+- Definição da arquitetura de migração e publicação.
 - Atualização da documentação técnica e do planejamento de migração.
 
 ### Outubro/2026
@@ -577,9 +513,9 @@ O objetivo é transformar gradualmente o portfólio em uma plataforma dinâmica,
 
 **Em desenvolvimento contínuo**
 
-O Front-end está publicado no GitHub Pages, enquanto o Back-end e o banco de dados estão sendo desenvolvidos e testados localmente.
+O Front-end está publicado no GitHub Pages. O Back-end é testado localmente com o banco PostgreSQL hospedado no Supabase.
 
-A próxima etapa é preservar a versão MySQL e iniciar a migração para PostgreSQL no Supabase. A implantação da API na Vercel e a integração com o Front-end ainda estão pendentes.
+A migração do Back-end foi validada na branch `migration/postgresql-supabase`, com versionamento final pendente. As próximas etapas incluem ETL dos conteúdos acadêmicos, autenticação, integração do Front-end e implantação segura da API.
 
 A evolução do projeto acompanha meus estudos e a aplicação prática dos conceitos de desenvolvimento de sistemas.
 

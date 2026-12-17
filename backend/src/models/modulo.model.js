@@ -1,32 +1,32 @@
-import { pool } from "../config/db.js";
+import pool from "../config/postgres.js";
 
+// Lista todos os módulos em ordem acadêmica.
 export async function listarModulos() {
-    const [modulos] = await pool.query(`
+    const resultado = await pool.query(`
         SELECT
             id_modulo,
             nome,
             descricao,
             ordem
-        FROM modulos
+        FROM public.modulos
         ORDER BY ordem;
     `);
 
-    return modulos;
-    
+    return resultado.rows;
 }
 
-// Busca um módulo específico pelo ID
+// Busca um módulo específico pelo ID.
 export async function buscarModuloPorId(id) {
-    const [modulos] = await pool.query(
+    const resultado = await pool.query(
         `SELECT
             id_modulo,
             nome,
             descricao,
             ordem
-         FROM modulos
-         WHERE id_modulo = ?`,
+         FROM public.modulos
+         WHERE id_modulo = $1`,
         [id]
     );
 
-    return modulos[0];
+    return resultado.rows[0];
 }
