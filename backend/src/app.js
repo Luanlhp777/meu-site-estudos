@@ -3,6 +3,7 @@ import { pool } from "./config/db.js";
 import projetoRoutes from "./routes/projeto.routes.js";
 import moduloRoutes from "./routes/modulo.routes.js";
 import disciplinaRoutes from "./routes/disciplina.routes.js";
+import aulaRoutes from "./routes/aula.routes.js";
 
 const app = express();
 
@@ -18,6 +19,8 @@ app.use("/api/projetos", projetoRoutes);
 app.use("/api/modulos", moduloRoutes);
 
 app.use("/api/disciplinas", disciplinaRoutes);
+
+app.use("/api/aulas", aulaRoutes);
 
 app.get("/", (req, res) => {
     res.json({

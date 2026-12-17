@@ -4,14 +4,14 @@
 
 Portfólio acadêmico e pessoal desenvolvido para documentar minha evolução na área de **Desenvolvimento de Sistemas**, reunindo estudos, projetos acadêmicos, aplicações práticas e experiências com desenvolvimento de software.
 
-O projeto começou como um diário de estudos, criado para registrar aulas e exercícios do curso técnico. Com o tempo, evoluiu para um portfólio web e, atualmente, está passando por uma nova etapa: **a construção de uma aplicação Full Stack, utilizando Node.js, Express e MySQL**.
+O projeto começou como um diário de estudos, criado para registrar aulas e exercícios do curso técnico. Com o tempo, evoluiu para um portfólio web e, atualmente, está passando por uma nova etapa: **a construção de uma aplicação Full Stack, com Node.js, Express e persistência relacional**. A versão atual utiliza MySQL; a próxima etapa prevê a migração para PostgreSQL no Supabase e a implantação do Back-end na Vercel.
 
 O objetivo é aplicar, em um projeto real e contínuo, os conhecimentos adquiridos durante minha formação.
 
 **🌐 Acesse o portfólio:**  
 https://luanlhp777.github.io/meu-site-estudos/
 
-> **Nota:** O site publicado no GitHub Pages utiliza a versão atual do Front-end. O Back-end e o banco de dados estão em desenvolvimento e testes locais, ainda sem integração com a versão pública.
+> **Nota:** O site publicado no GitHub Pages utiliza a versão atual do Front-end. O Back-end e o banco de dados estão em desenvolvimento e testes locais, ainda sem integração com a versão pública. A migração para Supabase e a implantação na Vercel estão planejadas, mas não foram realizadas.
 
 ---
 
@@ -69,6 +69,14 @@ https://luanlhp777.github.io/meu-site-estudos/
 - MySQL Workbench
 - GitHub Pages
 
+### Tecnologias planejadas
+
+- PostgreSQL — substituição do MySQL na camada de persistência.
+- Supabase — hospedagem do banco PostgreSQL.
+- `pg` (node-postgres) — driver proposto para conexão do Express ao PostgreSQL.
+- Vercel — implantação da API Express.
+- React — possível evolução futura do Front-end.
+
 **Tecnologias presentes nos estudos e em outros projetos:** React, MongoDB e outras ferramentas relacionadas ao desenvolvimento de software.
 
 ---
@@ -122,7 +130,7 @@ A versão atual do portfólio oferece:
 
 ---
 
-## 🗄️ Banco de Dados MySQL
+## 🗄️ Banco de Dados — MySQL (versão atual)
 
 O banco de dados foi desenvolvido para permitir que as informações do portfólio sejam armazenadas de forma estruturada, reduzindo gradualmente a dependência de dados cadastrados diretamente nos arquivos JavaScript.
 
@@ -183,6 +191,8 @@ Fluxo de uma requisição:
 
 ### Endpoints Implementados
 
+A API possui **13 endpoints de negócio**: cinco de projetos, três de módulos, dois de disciplinas e três de aulas.
+
 #### Projetos — CRUD completo
 
 | Método | Endpoint | Descrição |
@@ -207,6 +217,43 @@ Fluxo de uma requisição:
 |---|---|---|
 | GET | `/api/disciplinas` | Lista todas as disciplinas |
 | GET | `/api/disciplinas/:id` | Busca uma disciplina pelo ID |
+
+#### Aulas
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| GET | `/api/aulas` | Lista todas as aulas |
+| GET | `/api/aulas/:id` | Busca uma aula pelo ID |
+| GET | `/api/disciplinas/:id/aulas` | Lista as aulas de uma disciplina |
+
+As consultas utilizam `INNER JOIN` para relacionar aulas, disciplinas e módulos, retornando informações das três tabelas em uma única consulta.
+
+### Testes da API de Aulas — 17/12/2026
+
+Os endpoints de consulta de aulas foram validados manualmente utilizando o Thunder Client.
+
+| Endpoint | Testes realizados | Aprovados |
+|---|---:|---:|
+| `GET /api/aulas` | 1 | 1 |
+| `GET /api/disciplinas/:id/aulas` | 6 | 6 |
+| `GET /api/aulas/:id` | 5 | 5 |
+| **Total** | **12** | **12** |
+
+Cenários validados:
+
+- Listagem geral de aulas.
+- Consulta de aulas por disciplina.
+- Disciplina existente sem aulas cadastradas.
+- Consulta individual de aula.
+- Recursos inexistentes.
+- Identificadores alfabéticos.
+- Identificadores iguais a zero.
+- Identificadores negativos.
+
+**Resultado:** 12 testes manuais aprovados, sem falhas nos cenários executados.
+
+O tratamento de falhas internas (HTTP 500) está implementado, mas ainda não foi testado.
+
 
 ### Validação e Tratamento de Erros
 
@@ -242,17 +289,20 @@ meu-site-estudos/
 │   │   ├── controllers/
 │   │   │   ├── projeto.controller.js
 │   │   │   ├── modulo.controller.js
-│   │   │   └── disciplina.controller.js
+│   │   │   ├── disciplina.controller.js
+│   │   │   └── aula.controller.js
 │   │   │
 │   │   ├── models/
 │   │   │   ├── projeto.model.js
 │   │   │   ├── modulo.model.js
-│   │   │   └── disciplina.model.js
+│   │   │   ├── disciplina.model.js
+│   │   │   └── aula.model.js
 │   │   │
 │   │   ├── routes/
 │   │   │   ├── projeto.routes.js
 │   │   │   ├── modulo.routes.js
-│   │   │   └── disciplina.routes.js
+│   │   │   ├── disciplina.routes.js
+│   │   │   └── aula.routes.js
 │   │   │
 │   │   └── app.js
 │   │
@@ -303,7 +353,7 @@ cd meu-site-estudos
 
 ### 2. Preparar o banco de dados
 
-Execute os scripts da pasta `database/`, utilizando o MySQL Workbench ou outro cliente compatível.
+Execute `schema.sql` e depois `seed.sql` da pasta `database/`, utilizando o MySQL Workbench ou outro cliente compatível. O arquivo `queries.sql` é destinado a consultas de estudo e testes; revise os comandos antes de executá-los.
 
 O arquivo `schema.sql` contém a estrutura do banco, enquanto `seed.sql` contém os registros iniciais.
 
@@ -358,9 +408,12 @@ GET http://localhost:3000/api/modulos/1
 GET http://localhost:3000/api/disciplinas
 GET http://localhost:3000/api/disciplinas/3
 GET http://localhost:3000/api/modulos/1/disciplinas
+GET http://localhost:3000/api/aulas
+GET http://localhost:3000/api/aulas/1
+GET http://localhost:3000/api/disciplinas/5/aulas
 ```
 
-Os endpoints de consulta retornam respostas em formato JSON.
+Os endpoints de consulta retornam respostas em formato JSON. Os IDs dos exemplos dependem dos registros existentes no banco.
 
 ---
 
@@ -415,10 +468,40 @@ Implementação da navegação, organização dos estudos, páginas de disciplin
 - Implementação das consultas de disciplinas.
 - Consultas com `INNER JOIN`.
 - Busca de disciplinas por módulo.
+- Implementação da listagem geral de aulas, listagem por disciplina e consulta individual.
+- Aprovação dos 12 testes manuais planejados para a API de Aulas.
 - Validação de parâmetros e tratamento de erros HTTP.
 - Testes dos endpoints com Thunder Client.
 
-**Status:** fase em andamento.
+**Status:** consultas iniciais e CRUD de projetos implementados e testados localmente; demais recursos em desenvolvimento.
+
+### Fase 5 — Migração e implantação em nuvem (planejada)
+
+A arquitetura escolhida mantém o Express como camada de negócio e utiliza o Supabase para hospedar o banco PostgreSQL e a Vercel para hospedar a API.
+
+**Arquitetura atual:**
+
+```text
+GitHub Pages → Front-end estático
+
+Thunder Client → Express local → MySQL
+```
+
+**Arquitetura planejada:**
+
+```text
+Front-end web
+     │ HTTPS / JSON
+     ▼
+API REST — Node.js + Express (Vercel)
+     │ Conexão PostgreSQL protegida
+     ▼
+PostgreSQL (Supabase)
+```
+
+A migração será incremental, preservando a versão MySQL e os contratos dos endpoints sempre que possível. A camada Model e a configuração de conexão deverão ser adaptadas ao novo driver, aos parâmetros SQL e às diferenças de tipos, restrições e geração de identificadores. Controllers e Routes serão reaproveitados quando compatíveis.
+
+A implantação deverá considerar gerenciamento de segredos, TLS, pooling de conexões adequado ao ambiente serverless, CORS, autenticação e autorização. As credenciais do banco permanecerão exclusivamente no servidor. Nenhum endpoint de escrita será exposto publicamente sem proteção.
 
 ---
 
@@ -433,8 +516,18 @@ As próximas evoluções planejadas incluem:
 - [x] Implementar consultas de disciplinas.
 - [x] Relacionar módulos e disciplinas por meio de JOIN.
 - [x] Implementar validações iniciais e tratamento de erros.
-- [ ] Desenvolver os endpoints de aulas.
-- [ ] Implementar consultas de aulas por disciplina.
+- [x] Desenvolver os endpoints de aulas.
+- [x] Implementar consultas de aulas por disciplina.
+- [x] Implementar consulta individual de aula.
+- [x] Validar os 12 cenários manuais planejados da API de Aulas.
+- [ ] Versionar a implementação e documentação da API de Aulas.
+- [ ] Realizar backup do MySQL e verificar sua recuperação.
+- [ ] Criar branch exclusiva para migração.
+- [ ] Adaptar os scripts SQL para PostgreSQL.
+- [ ] Configurar o banco no Supabase e migrar os dados.
+- [ ] Adaptar a conexão e os Models ao PostgreSQL.
+- [ ] Validar integridade dos dados e executar testes de regressão dos 13 endpoints.
+- [ ] Testar o tratamento de falhas internas (HTTP 500).
 - [ ] Desenvolver os endpoints de materiais.
 - [ ] Implementar consultas de projetos com suas tecnologias.
 - [ ] Ampliar os recursos de gerenciamento de conteúdo.
@@ -443,13 +536,26 @@ As próximas evoluções planejadas incluem:
 - [ ] Substituir gradualmente os dados estáticos por consultas ao banco.
 - [ ] Avaliar a evolução do Front-end para React.
 - [ ] Melhorar acessibilidade, performance e SEO.
-- [ ] Preparar a implantação segura do Back-end e do banco de dados.
+- [ ] Preparar e realizar a implantação segura da API Express na Vercel.
+- [ ] Validar a integração entre Front-end, API publicada e Supabase.
 
 O objetivo é transformar gradualmente o portfólio em uma plataforma dinâmica, mantendo sua finalidade principal: **documentar e demonstrar minha evolução em desenvolvimento de software**.
 
 ---
 
-## 🆕 Atualizações Recentes — Outubro/2026
+## 🆕 Atualizações Recentes
+
+### Dezembro/2026 — 17/12/2026
+
+- Implementação dos três endpoints de consulta de aulas.
+- Relacionamento entre aulas, disciplinas e módulos por meio de `INNER JOIN`.
+- Validação de identificadores inteiros positivos e seguros nos novos Controllers.
+- Distinção entre disciplina inexistente (404) e disciplina sem aulas (200 com array vazio).
+- Aprovação dos 12 testes manuais planejados no Thunder Client.
+- Definição da arquitetura futura com Express, PostgreSQL, Supabase e Vercel.
+- Atualização da documentação técnica e do planejamento de migração.
+
+### Outubro/2026
 
 - Implementação da estrutura inicial do banco de dados relacional.
 - Organização dos scripts SQL de criação, inserção e consultas.
@@ -472,6 +578,8 @@ O objetivo é transformar gradualmente o portfólio em uma plataforma dinâmica,
 **Em desenvolvimento contínuo**
 
 O Front-end está publicado no GitHub Pages, enquanto o Back-end e o banco de dados estão sendo desenvolvidos e testados localmente.
+
+A próxima etapa é preservar a versão MySQL e iniciar a migração para PostgreSQL no Supabase. A implantação da API na Vercel e a integração com o Front-end ainda estão pendentes.
 
 A evolução do projeto acompanha meus estudos e a aplicação prática dos conceitos de desenvolvimento de sistemas.
 
