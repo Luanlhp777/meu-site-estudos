@@ -2,13 +2,9 @@
 
 ## 1. Sobre
 
-Este diretório contém a estrutura PostgreSQL do projeto
-**Meu Site de Estudos**.
+Este diretório contém a estrutura PostgreSQL do projeto **Meu Site de Estudos**.
 
-A migração do MySQL para PostgreSQL tem como objetivo
-disponibilizar o banco de dados em um ambiente remoto
-utilizando o Supabase, preparando a evolução da aplicação
-Full Stack.
+A migração do MySQL para PostgreSQL tem como objetivo disponibilizar o banco de dados em um ambiente remoto utilizando o Supabase, preparando a evolução da aplicação Full Stack.
 
 A estrutura original em MySQL permanece preservada.
 
@@ -19,6 +15,9 @@ A estrutura original em MySQL permanece preservada.
 | Região | South America — São Paulo |
 | Data API | Desabilitada |
 | RLS | Habilitado nas 8 tabelas |
+| Role da aplicação | `meu_site_app` |
+| Método de conexão | Session pooler |
+| SSL Mode validado | `verify-full` |
 | Branch | `migration/postgresql-supabase` |
 
 ## 2. Organização dos arquivos
@@ -29,22 +28,28 @@ A estrutura original em MySQL permanece preservada.
 | `migration/001_importar_dados.sql` | Importação dos registros do MySQL. |
 | `migration/002_ajustar_sequencias.sql` | Ajuste dos identificadores automáticos. |
 | `migration/003_validar_migracao.sql` | Validação dos dados, sequências e RLS. |
-| `README.md` | Documentação técnica. |
+| `security/001_configurar_acesso.sql` | Configuração de roles, privilégios e políticas de segurança. |
+| `security/002_validar_seguranca.sql` | Auditoria das configurações de segurança. |
+| `security/README.md` | Documentação de segurança e resultados dos testes. |
+| `README.md` | Documentação técnica geral do PostgreSQL. |
 
 ### Ordem de execução
 
-Para reproduzir a migração em um banco vazio:
+Para reproduzir a migração e a configuração de segurança em um ambiente Supabase vazio:
 
 1. `schema.sql`
 2. `migration/001_importar_dados.sql`
 3. `migration/002_ajustar_sequencias.sql`
 4. `migration/003_validar_migracao.sql`
+5. `security/001_configurar_acesso.sql`
+6. Configuração manual da credencial e habilitação do LOGIN.
+7. `security/002_validar_seguranca.sql`
 
-Os scripts de importação e ajuste das sequências não
-devem ser executados novamente em um banco já migrado.
+Os scripts de importação, ajuste das sequências e configuração inicial de segurança não devem ser executados novamente em um ambiente já configurado.
 
-O script de validação utiliza uma transação de somente
-leitura.
+Os scripts de validação utilizam transações de somente leitura.
+
+A reprodução integral dessa sequência em um ambiente isolado permanece pendente.
 
 ## 3. Estrutura do banco de dados
 
@@ -69,9 +74,7 @@ leitura.
 | projeto_tecnologia | projetos | CASCADE | CASCADE |
 | projeto_tecnologia | tecnologias | CASCADE | RESTRICT |
 
-A tabela `projeto_tecnologia` implementa o relacionamento
-N:N entre projetos e tecnologias, utilizando uma chave
-primária composta por `id_projeto` e `id_tecnologia`.
+A tabela `projeto_tecnologia` implementa o relacionamento N:N entre projetos e tecnologias, utilizando uma chave primária composta por `id_projeto` e `id_tecnologia`.
 
 ## 4. Conversão do MySQL para PostgreSQL
 
@@ -83,21 +86,15 @@ primária composta por `id_projeto` e `id_tecnologia`.
 | TIMESTAMP | TIMESTAMPTZ |
 | ON UPDATE CURRENT_TIMESTAMP | Trigger BEFORE UPDATE |
 
-Foi implementada a função PL/pgSQL
-`public.atualizar_atualizado_em()`, compartilhada pelas
-triggers das tabelas `aulas`, `projetos` e `usuarios`.
+Foi implementada a função PL/pgSQL `public.atualizar_atualizado_em()`, compartilhada pelos triggers das tabelas `aulas`, `projetos` e `usuarios`.
 
-As diferenças de collation e comparação de textos
-deverão ser revisadas posteriormente.
+As diferenças de collation e comparação de textos deverão ser revisadas posteriormente.
 
 ## 5. Migração dos dados
 
-A migração foi realizada em 17/12/2026, utilizando
-transações SQL e respeitando as dependências entre
-as tabelas.
+A migração foi realizada em 17/12/2026, utilizando transações SQL e respeitando as dependências entre as tabelas.
 
-Antes da importação, foi realizado um backup completo
-do MySQL utilizando o MySQL Workbench.
+Antes da importação, foi realizado um backup completo do MySQL utilizando o MySQL Workbench.
 
 ### Registros migrados
 
@@ -113,22 +110,17 @@ do MySQL utilizando o MySQL Workbench.
 | usuarios | 0 | 0 |
 | **Total** | **31** | **29** |
 
-Os dois registros de teste das tabelas `aulas` e
-`materiais` foram excluídos do escopo da importação.
+Os dois registros de teste das tabelas `aulas` e `materiais` foram excluídos do escopo da importação.
 
-Os conteúdos acadêmicos reais permanecem no front-end
-e serão migrados posteriormente por meio de um
-processo ETL.
+Os conteúdos acadêmicos reais permanecem no front-end e serão migrados posteriormente por meio de um processo ETL.
 
-Todas as disciplinas foram preservadas, inclusive
-aquelas sem conteúdos cadastrados.
+Todas as disciplinas foram preservadas, inclusive aquelas sem conteúdos cadastrados.
 
-Foram mantidos os identificadores, relacionamentos,
-descrições, valores nulos e horários originais em UTC.
+Foram mantidos os identificadores, relacionamentos, descrições, valores nulos e horários originais em UTC.
 
 ### Sequências
 
-| Tabela | Próximo ID |
+| Tabela | Próximo ID após a migração |
 |---|---:|
 | aulas | 2 |
 | disciplinas | 13 |
@@ -138,9 +130,11 @@ descrições, valores nulos e horários originais em UTC.
 | tecnologias | 10 |
 | usuarios | 1 |
 
-As sete sequências foram ajustadas utilizando
-`ALTER COLUMN RESTART WITH` e validadas sem consumir
-novos identificadores.
+As sete sequências foram ajustadas utilizando `ALTER COLUMN RESTART WITH` e validadas sem consumir novos identificadores.
+
+Posteriormente, o teste de segurança CT02 consumiu o identificador 5 da tabela `projetos`, avançando sua sequência. Esse comportamento é esperado no PostgreSQL, mesmo quando a inserção é desfeita por ROLLBACK.
+
+Os valores apresentados na tabela representam o estado imediatamente após a migração, não necessariamente o estado atual das sequências.
 
 ## 6. Testes e validações
 
@@ -149,47 +143,79 @@ novos identificadores.
 | Tabelas criadas | 8/8 |
 | Tabelas com RLS habilitado | 8/8 |
 | Funções PL/pgSQL | 1 |
-| Triggers criadas e testadas | 3/3 |
+| Triggers criados e testados | 3/3 |
 | Testes de integridade aprovados | 16/16 |
 | Registros previstos importados | 29/29 |
 | Tabelas conferidas quantitativamente | 8/8 |
-| Sequências validadas | 7/7 |
+| Sequências validadas na migração | 7/7 |
 | Projetos integralmente validados | 2/2 |
 | Relacionamentos preservados | 5/5 |
-| Divergências quantitativas não previstas | 0 |
+| Divergências quantitativas não previstas na migração | 0 |
+| Políticas de segurança configuradas | 7/7 |
+| Testes de segurança aprovados | 9/9 |
+| Conexão autenticada via TLS | Aprovada |
 
-Os testes de integridade contemplaram chaves estrangeiras
-inválidas, regras ON DELETE, ON UPDATE e bloqueio de
-relacionamentos duplicados.
+Os testes de integridade contemplaram chaves estrangeiras inválidas, regras ON DELETE, ON UPDATE e bloqueio de relacionamentos duplicados.
 
-Durante o CT10, foi corrigida a referência ao nome da
-constraint `fk_projeto_tecnologia_projeto`. Após a
-correção, o teste foi aprovado.
+Durante o CT10 de integridade, foi corrigida a referência ao nome da constraint `fk_projeto_tecnologia_projeto`. Após a correção, o teste foi aprovado.
 
-Os testes de integridade foram realizados utilizando
-transações e rollback.
+Os testes de integridade e as operações de escrita dos testes de segurança foram realizados utilizando transações e ROLLBACK.
 
-O script consolidado de validação foi executado em
-17/12/2026, apresentando 29 registros de 29 esperados
-na consulta final, com resultado APROVADO.
+O script consolidado de validação da migração foi executado em 17/12/2026, apresentando 29 registros de 29 esperados na consulta final, com resultado APROVADO.
 
-A reprodução completa dos scripts em um ambiente
-isolado permanece pendente.
+O script consolidado de auditoria de segurança também foi executado em 17/12/2026, retornando na consulta final os três triggers existentes e habilitados.
+
+Os resultados detalhados dos testes de segurança estão registrados na documentação do diretório `security/`.
+
+A reprodução completa dos scripts em um ambiente isolado permanece pendente.
 
 ## 7. Segurança
 
+A configuração de segurança segue o princípio do menor privilégio (PoLP — Principle of Least Privilege).
+
+### Configurações implementadas
+
+- Role exclusiva `meu_site_app`, sem privilégios administrativos.
 - Row Level Security habilitado nas oito tabelas.
+- Sete políticas de acesso configuradas.
 - Data API do Supabase desabilitada.
-- Comunicação prevista por meio do back-end Node.js e Express.
-- Credenciais protegidas por variáveis de ambiente.
-- Arquivo `.env` excluído do versionamento.
-- Backups privados mantidos fora do repositório.
+- Privilégios desnecessários sobre tabelas e sequências revogados.
+- Privilégios padrão restringidos para novos objetos criados por `postgres` no schema `public`.
+- Configurações internas do `supabase_admin` preservadas.
+- Autorização temporária de SET ROLE revogada.
+- Privilégio EXECUTE da função de trigger restringido.
+- Funcionamento do trigger de projetos validado após a revogação.
 
-A configuração de permissões, políticas de acesso e
-usuário com privilégios mínimos permanece pendente.
+### Permissões da aplicação
 
-O RLS não substitui os mecanismos de autenticação
-e autorização da aplicação.
+| Tabelas | Permissões |
+|---|---|
+| `modulos`, `disciplinas`, `aulas` | SELECT |
+| `projetos` | SELECT, INSERT, UPDATE, DELETE |
+| `materiais`, `tecnologias`, `projeto_tecnologia`, `usuarios` | Nenhuma |
+
+### Conexão segura
+
+A conexão autenticada foi validada utilizando a role `meu_site_app`, por meio do cliente `psql` 17.12 e do Session pooler do Supabase.
+
+| Configuração | Resultado |
+|---|---|
+| Autenticação | Aprovada |
+| SSL Mode | verify-full |
+| Protocolo negociado | TLSv1.3 |
+| Validação do certificado CA | Confirmada |
+| Validação do hostname | Confirmada |
+| Identidade da sessão | Confirmada |
+
+A credencial foi configurada separadamente e o certificado CA permanece armazenado fora do repositório.
+
+O arquivo `.env` está excluído do versionamento. A configuração das credenciais PostgreSQL no back-end será realizada durante sua adaptação.
+
+A obrigatoriedade de SSL no servidor permanece desativada, embora a conexão testada tenha utilizado `verify-full`.
+
+O RLS não substitui os mecanismos de autenticação e autorização dos usuários finais. As rotas de escrita não deverão ser disponibilizadas publicamente antes da implementação desses controles.
+
+Para consultar a matriz completa de permissões, os testes de segurança e as limitações identificadas, acesse a [documentação de segurança](security/README.md).
 
 ## 8. Status e próximas etapas
 
@@ -199,20 +225,31 @@ e autorização da aplicação.
 - [x] Conversão da estrutura para PostgreSQL.
 - [x] Criação das tabelas, constraints e triggers.
 - [x] Habilitação do RLS.
-- [x] Testes de integridade.
+- [x] Testes de integridade — 16/16.
 - [x] Migração dos 29 registros previstos.
 - [x] Ajuste e validação das sequências.
-- [x] Organização dos scripts SQL.
+- [x] Organização dos scripts de migração.
 - [x] Execução do script consolidado de validação.
-- [x] Documentação técnica.
+- [x] Versionamento da migração no GitHub.
+- [x] Configuração da role exclusiva da aplicação.
+- [x] Configuração dos privilégios mínimos e políticas de acesso.
+- [x] Testes de segurança — 9/9.
+- [x] Configuração da credencial da aplicação.
+- [x] Validação da conexão autenticada via TLS.
+- [x] Restrição dos privilégios padrão.
+- [x] Restrição dos privilégios da função de trigger.
+- [x] Organização dos scripts de segurança.
+- [x] Execução do script consolidado de auditoria.
+- [x] Documentação técnica da migração e da segurança.
 
 ### Pendente
 
-- [ ] Versionar a migração no GitHub.
-- [ ] Testar a reprodução em ambiente isolado.
-- [ ] Revisar permissões e diferenças de collation.
-- [ ] Configurar conexão segura com o Supabase.
+- [X] Versionar as configurações de segurança no GitHub.
+- [ ] Testar a reprodução integral dos scripts em ambiente isolado.
+- [ ] Revisar diferenças de collation e comparação de textos.
+- [ ] Avaliar a obrigatoriedade de SSL no servidor.
 - [ ] Migrar o back-end de mysql2 para pg.
+- [ ] Configurar a conexão PostgreSQL no back-end.
 - [ ] Adaptar os models e validar os endpoints.
 - [ ] Implementar autenticação e autorização.
 - [ ] Migrar aulas e materiais por meio de ETL.
@@ -224,4 +261,4 @@ e autorização da aplicação.
 
 **Última atualização:** 17/12/2026
 
-**Status:** Em desenvolvimento.
+**Status:** Em desenvolvimento — migração dos dados e configuração inicial de segurança concluídas. Integração do back-end pendente.
