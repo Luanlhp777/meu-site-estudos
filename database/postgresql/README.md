@@ -437,6 +437,54 @@ da API e os procedimentos de teste estão documentados em:
 
 ---
 
+## Importação dos conteúdos acadêmicos
+
+A importação dos conteúdos acadêmicos está sendo realizada diretamente no PostgreSQL, por meio de scripts SQL transacionais, preservando os conteúdos HTML e as referências das imagens existentes no frontend.
+
+### Programação Web I
+
+- Disciplina: ID 1.
+- Arquivo de origem: `js/aulas/web.js`.
+- Aulas importadas: 11.
+- Materiais importados: 30.
+- Aulas com imagens: 5.
+- Aulas sem imagens: 6.
+
+### Scripts de migração
+
+| Script | Finalidade |
+|---|---|
+| `004_importar_aulas_web1.sql` | Importação das 11 aulas. |
+| `005_adicionar_ordem_materiais.sql` | Adição da coluna de ordenação dos materiais. |
+| `006_importar_materiais_web1.sql` | Importação dos 30 materiais vinculados às aulas. |
+
+### Validações realizadas
+
+- [x] Conferência dos títulos e datas.
+- [x] Conferência das quantidades de aulas e materiais.
+- [x] Validação dos relacionamentos.
+- [x] Conferência dos caminhos e da ordem das imagens.
+- [x] Validação do preenchimento dos conteúdos.
+- [x] Verificação da presença das quebras HTML.
+
+### Testes de integração com a API
+
+| Teste | Endpoint | Resultado |
+|---|---|---|
+| CT-ETL-01 | GET `/api/disciplinas/1/aulas` | 200 OK |
+| CT-ETL-02 | GET `/api/aulas/8` | 200 OK |
+
+### Pendências técnicas
+
+- [ ] Padronizar o retorno de `data_aula` para `YYYY-MM-DD`.
+- [ ] Configurar a permissão de leitura da tabela `materiais`.
+- [ ] Implementar o retorno dos materiais pela API.
+- [ ] Atualizar os testes automatizados de aulas.
+- [ ] Validar a igualdade integral dos conteúdos importados.
+- [ ] Validar a resolução dos caminhos das imagens no frontend.
+
+Os arquivos originais do frontend permanecem preservados.
+
 **Projeto:** Meu Site de Estudos
 
 **Última atualização:** 17/12/2026
