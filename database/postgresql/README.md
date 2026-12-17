@@ -483,6 +483,58 @@ A importação dos conteúdos acadêmicos está sendo realizada diretamente no P
 - [ ] Validar a igualdade integral dos conteúdos importados.
 - [ ] Validar a resolução dos caminhos das imagens no frontend.
 
+
+### Programação e Algoritmos
+
+Importação dos conteúdos acadêmicos do arquivo `js/aulas/algoritmos.js`
+para o PostgreSQL, vinculados à disciplina de ID 2.
+
+#### Dados importados
+
+| Informação | Quantidade |
+|---|---:|
+| Aulas | 27 |
+| Materiais (imagens) | 84 |
+| Aulas com imagens | 13 |
+| Aulas sem imagens | 14 |
+| Aulas com links do GitHub | 11 |
+
+#### Scripts de importação
+
+| Script | Finalidade |
+|---|---|
+| `007_importar_aulas_algoritmos.sql` | Importação das 27 aulas |
+| `008_importar_materiais_algoritmos.sql` | Importação dos 84 materiais |
+
+#### Validações realizadas
+
+- [x] Quantidade de aulas.
+- [x] Títulos e datas das aulas.
+- [x] Quantidade de materiais.
+- [x] Relacionamentos entre aulas e materiais.
+- [x] Nomes e caminhos relativos das imagens.
+- [x] Ordem de exibição dos materiais.
+- [x] Preenchimento dos conteúdos.
+- [x] Presença das quebras HTML.
+- [x] Presença dos links do GitHub.
+- [x] Integração com a API REST.
+
+#### Testes de integração
+
+| Teste | Método | Endpoint | Resultado |
+|---|---|---|---|
+| CT-ETL-03 | GET | `/api/disciplinas/2/aulas` | Aprovado |
+| CT-ETL-04 | GET | `/api/aulas/39` | Aprovado |
+
+#### Observações
+
+- As referências das imagens mantêm os caminhos relativos originais.
+- Os links do GitHub permanecem incorporados ao conteúdo HTML.
+- As quebras de linha são representadas por caracteres de escape no JSON.
+- A comparação integral dos conteúdos permanece pendente.
+- A renderização das imagens, do HTML e dos links será validada na integração com o frontend.
+
+
 Os arquivos originais do frontend permanecem preservados.
 
 **Projeto:** Meu Site de Estudos
