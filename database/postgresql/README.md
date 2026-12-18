@@ -797,6 +797,59 @@ vinculados à disciplina de ID 7.
   durante a integração com o frontend.
 
 
+### Programação de Aplicativos Mobile I
+
+Importação dos conteúdos acadêmicos do arquivo
+`js/aulas/mobile.js` para o PostgreSQL,
+vinculados à disciplina de ID 8.
+
+#### Dados importados
+
+| Informação | Quantidade |
+|---|---:|
+| Aulas | 12 |
+| Materiais (imagens) | 0 |
+| Aulas com quebras HTML | 12 |
+| Aulas sem quebras HTML | 0 |
+| Aulas com links do GitHub | 12 |
+| Aulas sem links do GitHub | 0 |
+
+#### Script de importação
+
+| Script | Finalidade |
+|---|---|
+| `015_importar_aulas_mobile.sql` | Importação das 12 aulas |
+
+#### Validações realizadas
+
+- [x] Quantidade de aulas.
+- [x] Títulos e datas das aulas.
+- [x] Relacionamentos com a disciplina.
+- [x] Preenchimento dos conteúdos.
+- [x] Presença das quebras HTML.
+- [x] Presença dos links do GitHub.
+- [x] Ausência de materiais vinculados.
+- [x] Integração com a API REST.
+
+#### Testes de integração
+
+| Teste | Método | Endpoint | Resultado |
+|---|---|---|---|
+| CT-ETL-15 | GET | `/api/disciplinas/8/aulas` | Aprovado |
+| CT-ETL-16 | GET | `/api/aulas/101` | Aprovado |
+
+#### Observações
+
+- A importação utilizou transação e proteção contra duplicidade.
+- Não foi necessário criar um script de importação de materiais,
+  pois a disciplina não possui imagens.
+- Nenhuma alteração estrutural ou de segurança foi necessária.
+- Os conteúdos acadêmicos e links originais foram mantidos no script.
+- A comparação integral dos conteúdos armazenados permanece pendente.
+- A renderização dos conteúdos HTML e dos links será validada
+  durante a integração com o frontend.
+
+
 Os arquivos originais do frontend permanecem preservados.
 
 **Projeto:** Meu Site de Estudos
