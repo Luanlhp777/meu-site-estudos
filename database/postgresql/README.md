@@ -535,6 +535,60 @@ para o PostgreSQL, vinculados à disciplina de ID 2.
 - A renderização das imagens, do HTML e dos links será validada na integração com o frontend.
 
 
+### Banco de Dados I
+
+Importação dos conteúdos acadêmicos do arquivo `js/aulas/bd.js`
+para o PostgreSQL, vinculados à disciplina de ID 3.
+
+#### Dados importados
+
+| Informação | Quantidade |
+|---|---:|
+| Aulas | 12 |
+| Materiais (imagens) | 21 |
+| Aulas com imagens | 6 |
+| Aulas sem imagens | 6 |
+| Aulas com links do GitHub | 2 |
+
+#### Scripts de importação
+
+| Script | Finalidade |
+|---|---|
+| `009_importar_aulas_bd1.sql` | Importação das 12 aulas |
+| `010_importar_materiais_bd1.sql` | Importação dos 21 materiais |
+
+#### Validações realizadas
+
+- [x] Quantidade de aulas.
+- [x] Títulos e datas das aulas.
+- [x] Quantidade de materiais.
+- [x] Relacionamentos entre aulas e materiais.
+- [x] Nomes e caminhos relativos das imagens.
+- [x] Ordem de exibição dos materiais.
+- [x] Preenchimento dos conteúdos.
+- [x] Presença das tags HTML `<br>` e `<br/>`.
+- [x] Presença dos links do GitHub.
+- [x] Integração com a API REST.
+
+#### Testes de integração
+
+| Teste | Método | Endpoint | Resultado |
+|---|---|---|---|
+| CT-ETL-05 | GET | `/api/disciplinas/3/aulas` | Aprovado |
+| CT-ETL-06 | GET | `/api/aulas/50` | Aprovado |
+
+#### Observações
+
+- Os exemplos de comandos MySQL foram preservados como conteúdo acadêmico.
+- Os caminhos relativos das imagens foram mantidos.
+- A importação dos materiais utilizou a tabela temporária
+  `tmp_materiais_bd1`, com exclusão automática por `ON COMMIT DROP`.
+- O script não alterou as políticas RLS das tabelas permanentes.
+- A comparação integral dos conteúdos permanece pendente.
+- A renderização do HTML, das imagens e dos links será validada
+  durante a integração com o frontend.
+
+
 Os arquivos originais do frontend permanecem preservados.
 
 **Projeto:** Meu Site de Estudos
