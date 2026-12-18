@@ -639,6 +639,59 @@ para o PostgreSQL, vinculados à disciplina de ID 4.
   a integração com o frontend.
 
 
+### Programação Web II
+
+Importação dos conteúdos acadêmicos do arquivo `js/aulas/web2.js`
+para o PostgreSQL, vinculados à disciplina de ID 5.
+
+#### Dados importados
+
+| Informação | Quantidade |
+|---|---:|
+| Aulas | 14 |
+| Materiais (imagens) | 0 |
+| Aulas com quebras HTML | 14 |
+| Aulas sem quebras HTML | 0 |
+| Aulas com links do GitHub | 14 |
+
+#### Script de importação
+
+| Script | Finalidade |
+|---|---|
+| `012_importar_aulas_web2.sql` | Importação das 14 aulas |
+
+#### Validações realizadas
+
+- [x] Quantidade de aulas.
+- [x] Títulos e datas das aulas.
+- [x] Relacionamentos com a disciplina.
+- [x] Preenchimento dos conteúdos.
+- [x] Presença das quebras HTML.
+- [x] Presença dos links do GitHub.
+- [x] Ausência de materiais vinculados.
+- [x] Integração com a API REST.
+
+#### Testes de integração
+
+| Teste | Método | Endpoint | Resultado |
+|---|---|---|---|
+| CT-ETL-09 | GET | `/api/disciplinas/5/aulas` | Aprovado |
+| CT-ETL-10 | GET | `/api/aulas/71` | Aprovado |
+
+#### Observações
+
+- Os títulos e textos originais foram preservados,
+  incluindo eventuais erros de digitação.
+- Não foi necessário criar um script de importação de materiais,
+  pois a disciplina não possui imagens.
+- A importação utilizou transação e proteção contra duplicidade.
+- Nenhuma alteração estrutural ou de segurança foi necessária.
+- A comparação integral dos conteúdos armazenados permanece pendente.
+- A renderização dos conteúdos HTML e dos links será validada
+  durante a integração com o frontend.
+
+
+
 Os arquivos originais do frontend permanecem preservados.
 
 **Projeto:** Meu Site de Estudos
