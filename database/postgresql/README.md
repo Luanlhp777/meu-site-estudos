@@ -691,6 +691,58 @@ para o PostgreSQL, vinculados à disciplina de ID 5.
   durante a integração com o frontend.
 
 
+### Banco de Dados II
+
+Importação dos conteúdos acadêmicos do arquivo `js/aulas/bd2.js`
+para o PostgreSQL, vinculados à disciplina de ID 6.
+
+#### Dados importados
+
+| Informação | Quantidade |
+|---|---:|
+| Aulas | 6 |
+| Materiais (imagens) | 0 |
+| Aulas com quebras HTML | 6 |
+| Aulas sem quebras HTML | 0 |
+| Aulas com links do GitHub | 3 |
+| Aulas sem links do GitHub | 3 |
+
+#### Script de importação
+
+| Script | Finalidade |
+|---|---|
+| `013_importar_aulas_bd2.sql` | Importação das seis aulas |
+
+#### Validações realizadas
+
+- [x] Quantidade de aulas.
+- [x] Títulos e datas das aulas.
+- [x] Relacionamentos com a disciplina.
+- [x] Preenchimento dos conteúdos.
+- [x] Presença das quebras HTML.
+- [x] Presença dos links do GitHub nas aulas correspondentes.
+- [x] Ausência de materiais vinculados.
+- [x] Integração com a API REST.
+
+#### Testes de integração
+
+| Teste | Método | Endpoint | Resultado |
+|---|---|---|---|
+| CT-ETL-11 | GET | `/api/disciplinas/6/aulas` | Aprovado |
+| CT-ETL-12 | GET | `/api/aulas/78` | Aprovado |
+
+#### Observações
+
+- A importação utilizou transação e proteção contra duplicidade.
+- Não foi necessário criar um script de importação de materiais,
+  pois a disciplina não possui imagens.
+- Nenhuma alteração estrutural ou de segurança foi necessária.
+- Foram identificadas diferenças na contagem de caracteres,
+  possivelmente relacionadas às quebras de linha LF e CRLF.
+- A comparação integral dos conteúdos armazenados permanece pendente.
+- A renderização dos conteúdos HTML e dos links será validada
+  durante a integração com o frontend.
+
 
 Os arquivos originais do frontend permanecem preservados.
 
