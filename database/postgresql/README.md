@@ -849,6 +849,81 @@ vinculados à disciplina de ID 8.
 - A renderização dos conteúdos HTML e dos links será validada
   durante a integração com o frontend.
 
+## Validação geral da importação dos conteúdos acadêmicos
+
+Após a importação dos conteúdos acadêmicos, foi realizada uma auditoria consolidada dos registros armazenados no PostgreSQL.
+
+### Quantitativo de registros
+
+| Disciplina | Aulas | Materiais |
+|---|---:|---:|
+| Programação Web I | 11 | 30 |
+| Programação e Algoritmos | 27 | 84 |
+| Banco de Dados I | 12 | 21 |
+| Projetos de TIC | 9 | 0 |
+| Programação Web II | 14 | 0 |
+| Banco de Dados II | 6 | 0 |
+| Desenvolvimento de Sistemas I | 11 | 0 |
+| Programação de Aplicativos Mobile I | 12 | 0 |
+| **Total** | **102** | **135** |
+
+As três disciplinas sem conteúdos acadêmicos foram preservadas na estrutura do banco de dados.
+
+### Auditoria de integridade
+
+| Verificação | Inconsistências | Resultado |
+|---|---:|---|
+| Aulas duplicadas | 0 | Aprovado |
+| Materiais duplicados | 0 | Aprovado |
+| Ordem dos materiais duplicada | 0 | Aprovado |
+| Aulas sem disciplina | 0 | Aprovado |
+| Materiais sem aula | 0 | Aprovado |
+| Disciplinas sem módulo | 0 | Aprovado |
+
+### Comparação dos conteúdos e materiais
+
+A metodologia de comparação dos conteúdos utiliza hashes SHA-256, considerando a normalização das quebras de linha CRLF para LF.
+
+Para os materiais acadêmicos, são considerados os seguintes critérios:
+
+- Disciplina correspondente;
+- Identificação, data e título da aula;
+- Tipo do material;
+- Nome do arquivo;
+- Caminho relativo original;
+- Ordem de apresentação.
+
+Os resultados da comparação integral devem ser acompanhados de evidências reproduzíveis antes da aprovação definitiva.
+
+### Testes acumulados
+
+| Categoria | Testes aprovados |
+|---|---:|
+| Integridade do banco de dados | 16/16 |
+| Segurança e controle de acesso | 9/9 |
+| Migração do backend | 75/75 |
+| Integração dos conteúdos acadêmicos | 16/16 |
+| **Total** | **116/116** |
+
+Os resultados representam o histórico acumulado dos testes realizados durante o desenvolvimento, não uma nova execução completa de regressão.
+
+### Pendências técnicas
+
+- Consolidar as evidências da comparação integral dos conteúdos e materiais;
+- Validar a existência física dos arquivos de imagem;
+- Validar a interpretação dos escapes JavaScript;
+- Padronizar o formato das datas retornadas pela API;
+- Configurar a permissão de leitura dos materiais;
+- Implementar a disponibilização dos materiais pela API;
+- Atualizar os testes automatizados considerando os dados importados;
+- Validar a renderização dos conteúdos no futuro frontend;
+- Aplicar sanitização dos conteúdos HTML antes da renderização.
+
+### Considerações finais
+
+A conferência quantitativa e a auditoria de duplicidades e relacionamentos foram aprovadas.
+
+As consultas de auditoria foram realizadas exclusivamente para leitura, sem alterações estruturais ou nas permissões do banco de dados.
 
 Os arquivos originais do frontend permanecem preservados.
 
