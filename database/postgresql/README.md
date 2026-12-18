@@ -589,6 +589,56 @@ para o PostgreSQL, vinculados à disciplina de ID 3.
   durante a integração com o frontend.
 
 
+### Projetos de TIC
+
+Importação dos conteúdos acadêmicos do arquivo `js/aulas/tic.js`
+para o PostgreSQL, vinculados à disciplina de ID 4.
+
+#### Dados importados
+
+| Informação | Quantidade |
+|---|---:|
+| Aulas | 9 |
+| Materiais (imagens) | 0 |
+| Aulas com quebras HTML | 6 |
+| Aulas sem quebras HTML | 3 |
+| Aulas com links do GitHub | 0 |
+
+#### Script de importação
+
+| Script | Finalidade |
+|---|---|
+| `011_importar_aulas_tic.sql` | Importação das 9 aulas |
+
+#### Validações realizadas
+
+- [x] Quantidade de aulas.
+- [x] Títulos e datas das aulas.
+- [x] Relacionamentos com a disciplina.
+- [x] Preenchimento dos conteúdos.
+- [x] Presença das quebras HTML conforme a origem.
+- [x] Ausência de materiais vinculados.
+- [x] Integração com a API REST.
+
+#### Testes de integração
+
+| Teste | Método | Endpoint | Resultado |
+|---|---|---|---|
+| CT-ETL-07 | GET | `/api/disciplinas/4/aulas` | Aprovado |
+| CT-ETL-08 | GET | `/api/aulas/60` | Aprovado |
+
+#### Observações
+
+- Os títulos repetidos foram preservados, conforme o arquivo original.
+- Não foi necessário criar um script de importação de materiais,
+  pois a disciplina não possui imagens.
+- A importação utilizou transação e proteção contra duplicidade.
+- Nenhuma alteração estrutural ou de segurança foi necessária.
+- A comparação integral dos conteúdos permanece pendente.
+- A renderização dos conteúdos HTML será validada durante
+  a integração com o frontend.
+
+
 Os arquivos originais do frontend permanecem preservados.
 
 **Projeto:** Meu Site de Estudos
