@@ -882,18 +882,30 @@ As três disciplinas sem conteúdos acadêmicos foram preservadas na estrutura d
 
 ### Comparação dos conteúdos e materiais
 
-A metodologia de comparação dos conteúdos utiliza hashes SHA-256, considerando a normalização das quebras de linha CRLF para LF.
+A validação automatizada foi realizada pelo script `backend/scripts/validar-importacao.js`, comparando os arquivos JavaScript com os registros do PostgreSQL.
 
-Para os materiais acadêmicos, são considerados os seguintes critérios:
+| Critério | Resultado |
+|---|---:|
+| Arquivos analisados | 8 |
+| Aulas correspondentes | 102/102 |
+| Materiais correspondentes | 135/135 |
+| Divergências | 0 |
+| Correspondência | 100% |
 
-- Disciplina correspondente;
-- Identificação, data e título da aula;
-- Tipo do material;
-- Nome do arquivo;
-- Caminho relativo original;
-- Ordem de apresentação.
+**Resultado: APROVADO.**
 
-Os resultados da comparação integral devem ser acompanhados de evidências reproduzíveis antes da aprovação definitiva.
+A comparação utiliza SHA-256 com normalização das quebras de linha, além da conferência dos vínculos, nomes, caminhos e ordem dos materiais.
+
+Durante a validação, foi corrigido um problema de escape na aula de ID 90, no arquivo `desenvolvimento.js`, sem alterações nos registros do PostgreSQL.
+
+#### Executar a validação
+
+```bash
+cd backend
+node scripts/validar-importacao.js
+```
+
+O script utiliza a conexão PostgreSQL existente, realiza somente consultas de leitura e não exige novas dependências.
 
 ### Testes acumulados
 
@@ -909,21 +921,16 @@ Os resultados representam o histórico acumulado dos testes realizados durante o
 
 ### Pendências técnicas
 
-- Consolidar as evidências da comparação integral dos conteúdos e materiais;
-- Validar a existência física dos arquivos de imagem;
-- Validar a interpretação dos escapes JavaScript;
-- Padronizar o formato das datas retornadas pela API;
-- Configurar a permissão de leitura dos materiais;
-- Implementar a disponibilização dos materiais pela API;
-- Atualizar os testes automatizados considerando os dados importados;
-- Validar a renderização dos conteúdos no futuro frontend;
-- Aplicar sanitização dos conteúdos HTML antes da renderização.
+- Validar a existência física das imagens;
+- Padronizar as datas retornadas pela API;
+- Disponibilizar os materiais pela API;
+- Atualizar os testes automatizados;
+- Validar a renderização e sanitização do HTML;
+- Revisar a expressão regular do exemplo de consulta CEP.
 
 ### Considerações finais
 
-A conferência quantitativa e a auditoria de duplicidades e relacionamentos foram aprovadas.
-
-As consultas de auditoria foram realizadas exclusivamente para leitura, sem alterações estruturais ou nas permissões do banco de dados.
+A importação foi validada integralmente pelo script automatizado, confirmando a correspondência das 102 aulas e dos 135 materiais, sem divergências.
 
 Os arquivos originais do frontend permanecem preservados.
 

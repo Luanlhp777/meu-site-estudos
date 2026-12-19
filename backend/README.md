@@ -37,7 +37,8 @@ backend/
 │   ├── testar-modulos.js
 │   ├── testar-disciplinas.js
 │   ├── testar-aulas.js
-│   └── testar-projetos.js
+│   ├── testar-projetos.js
+│   └── validar-importacao.js
 ├── src/
 │   ├── config/
 │   │   └── postgres.js
@@ -94,7 +95,7 @@ Supabase
   processamento e respostas HTTP.
 - **Models:** execução das consultas e operações no banco.
 - **Config:** gerenciamento do pool de conexões PostgreSQL.
-- **Scripts:** testes automatizados e validação da conexão.
+- **Scripts:** testes automatizados, validação da conexão e da importação.
 
 ## 5. Configuração do ambiente
 
@@ -312,12 +313,12 @@ A role da aplicação possui permissões restritas:
 | disciplinas | SELECT |
 | aulas | SELECT |
 | projetos | SELECT, INSERT, UPDATE, DELETE |
-| materiais | Nenhuma |
+| materiais | SELECT |
 | tecnologias | Nenhuma |
 | projeto_tecnologia | Nenhuma |
 | usuarios | Nenhuma |
 
-O banco utiliza Row Level Security (RLS) nas tabelas.
+O banco utiliza Row Level Security (RLS) nas oito tabelas. A leitura de materiais foi autorizada pelo script `003_liberar_leitura_materiais.sql`, com a política `pol_materiais_select_app`. Os privilégios de escrita permanecem bloqueados para essa tabela. A leitura dos 135 materiais pelo backend foi validada; seu retorno pela API ainda não foi implementado.
 
 As políticas atuais controlam o acesso da role da aplicação
 e não substituem a autenticação e autorização dos usuários
@@ -370,13 +371,20 @@ node scripts/testar-aulas.js
 node scripts/testar-projetos.js
 ```
 
+### 11.6 Validação da importação
+
+```bash
+node scripts/validar-importacao.js
+```
+
+O script utiliza a conexão existente, realiza somente consultas de leitura e não exige novas dependências. Utiliza `node:vm` para interpretar os arquivos JavaScript confiáveis do projeto; não deve ser usado para executar código desconhecido.
+
 ### Atenção aos testes
 
 Os scripts foram desenvolvidos considerando o estado
 do banco durante a migração.
 
-Os testes de aulas consideram uma tabela vazia e deverão
-ser atualizados após a importação dos conteúdos acadêmicos.
+Os testes de aulas ainda consideram uma tabela vazia e precisam ser atualizados, pois os conteúdos acadêmicos já foram importados.
 
 Os testes de projetos realizam operações reais de escrita,
 utilizando registros temporários com slugs exclusivos.
@@ -395,7 +403,7 @@ os testes. Isso é um comportamento esperado do PostgreSQL.
 
 ## 12. Resultados dos testes
 
-Validação realizada em 17/12/2026.
+Testes da migração realizados em 17/12/2026. Validações da importação realizadas em 18/12/2026.
 
 ### 12.1 Testes dos models
 
@@ -451,6 +459,36 @@ uma cobertura integral de todas as funcionalidades da API.
 
 Os testes de regressão foram direcionados e não representam
 uma nova execução completa da bateria anterior.
+
+### 12.5 Integração dos conteúdos acadêmicos
+
+Foram aprovados 16 testes HTTP (CT-ETL-01 a CT-ETL-16), contemplando a listagem de aulas por disciplina e a consulta individual de uma aula de cada disciplina importada.
+
+| Categoria | Aprovados |
+|---|---:|
+| Testes históricos da migração | 75/75 |
+| Testes HTTP da importação | 16/16 |
+| **Total histórico do backend** | **91/91** |
+
+Os resultados são acumulados, não uma nova execução completa de regressão.
+
+### 12.6 Validação automatizada da importação
+
+| Critério | Resultado |
+|---|---:|
+| Arquivos JavaScript analisados | 8 |
+| Aulas correspondentes | 102/102 |
+| Materiais correspondentes | 135/135 |
+| Divergências | 0 |
+| Correspondência | 100% |
+
+**Resultado: APROVADO.**
+
+O validador compara os hashes SHA-256 dos conteúdos interpretados pelo JavaScript, normalizando CRLF para LF, e confere disciplina, data, título, tipo, nome, caminho e ordem dos materiais. Identifica registros duplicados, ausentes, excedentes e divergentes e sinaliza falhas por código de saída diferente de zero.
+
+Foi corrigido um escape na aula de ID 90 (Consulta CEP), em `js/aulas/desenvolvimento.js`, sem alterar os registros do PostgreSQL. A nova execução confirmou a correspondência integral.
+
+A validação não comprova a existência física das imagens, a renderização no frontend ou a correção funcional dos exemplos de código. A leitura dos materiais foi validada separadamente, sem nova execução completa dos testes de segurança.
 
 ## 13. Auditoria das dependências
 
@@ -519,12 +557,18 @@ conhecidas e reportadas na data da execução.
 - [x] Testes direcionados de regressão.
 - [x] Configuração do .env.example.
 - [x] Proteção de credenciais pelo .gitignore.
+- [x] Importação de 102 aulas e 135 materiais.
+- [x] Validação das consultas e relacionamentos com dados reais.
+- [x] Testes HTTP da importação (16/16).
+- [x] Configuração e validação da leitura dos materiais.
+- [x] Validação automatizada da correspondência das aulas e materiais.
 
 ### Pendências e próximas etapas
 
-- [ ] Importar os conteúdos acadêmicos através de ETL.
-- [ ] Validar consultas com aulas preenchidas.
-- [ ] Validar os relacionamentos das aulas com dados reais.
+- [ ] Disponibilizar os materiais pela API.
+- [ ] Validar a existência física das imagens.
+- [ ] Validar a renderização e sanitização do HTML.
+- [ ] Revisar a expressão regular do exemplo de consulta CEP.
 - [ ] Revisar a serialização das datas das aulas.
 - [ ] Atualizar os testes após a importação dos conteúdos.
 - [ ] Centralizar as funções de validação dos identificadores.
@@ -550,4 +594,4 @@ Projeto: Meu Site de Estudos
 
 Autor: Luan Araújo
 
-Última atualização: 17/12/2026
+Última atualização: 18/12/2026

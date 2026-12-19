@@ -1562,7 +1562,7 @@ const aulasDesenvolvimento = [
 
         Antes de realizar a pesquisa, o CEP recebido passa por um tratamento:<br><br>
 
-        req.params.cep.replace(/\D /g, "")<br><br>
+        req.params.cep.replace(/\\D /g, "")<br><br>
 
         Essa expressão remove todos os caracteres que não sejam números.<br><br>
 
